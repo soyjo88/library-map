@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<title>전국 도서관 한눈에</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="전국 공공도서관·작은도서관의 위치, 운영시간, 휴관일을 지도와 목록으로 한눈에 찾아보세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+</style>
+<style>
+/* Layout: reading-room split — card catalogue on the left, map table on the right; stacks to map-over-list on phones */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --fg: #18231e;
+  --muted: #5c6b63;
+  --line: #d9e0db;
+  --accent: #1d6a4c;      /* banker's-lamp green */
+  --accent-soft: #e2efe8;
+  --brass: #a9802f;       /* small libraries */
+  --coral: #c4553f;       /* children's libraries */
+  --slate: #50708f;       /* other types */
+  --land: #e6ebe5;
+  --land-line: #b9c4bc;
+  --sea: #dfe8ec;
+  --focus: #2d7fd1;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-head: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --r: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111814; --surface: #18211c; --fg: #e4ebe6; --muted: #9aaba1; --line: #2c3a32;
+    --accent: #5fbf93; --accent-soft: #1f3529; --brass: #d3aa57; --coral: #e58673; --slate: #8fb0cf;
+    --land: #1f2a24; --land-line: #3b4b41; --sea: #142027; --focus: #7ab6f0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111814; --surface: #18211c; --fg: #e4ebe6; --muted: #9aaba1; --line: #2c3a32;
+  --accent: #5fbf93; --accent-soft: #1f3529; --brass: #d3aa57; --coral: #e58673; --slate: #8fb0cf;
+  --land: #1f2a24; --land-line: #3b4b41; --sea: #142027; --focus: #7ab6f0; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  display: flex; flex-direction: column;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 1100; background: var(--surface); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
+
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1000;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
+.brand svg { flex: none; }
+.brand h1 { font-family: var(--font-head); font-size: 1.15rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.brand small { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--bg); }
+.lang button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+
+.app { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(340px, 420px) 1fr; }
+.side { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-right: 1px solid var(--line); background: var(--surface); }
+.filters {
+  display: grid; gap: 10px; border-bottom: 1px solid var(--line);
+  padding-block: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px;
+}
+.search { position: relative; }
+.search input {
+  width: 100%; padding: 10px 12px 10px 38px; border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--bg); font-size: 1rem;
+}
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px;
+  font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.count { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count b { color: var(--fg); }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; }
+.item {
+  display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; cursor: pointer;
+  padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px;
+}
+.item:hover { background: var(--bg); }
+.item[aria-current="true"] { background: var(--accent-soft); }
+.item .nm { font-weight: 600; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.item .meta { color: var(--muted); font-size: 0.84rem; margin-top: 2px; }
+.item .hrs { font-size: 0.84rem; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.badge { font-size: 0.72rem; font-weight: 600; padding: 1px 7px; border-radius: 4px; letter-spacing: 0.02em; white-space: nowrap; border: 1px solid currentColor; }
+.t-pub { color: var(--accent); } .t-small { color: var(--brass); } .t-kid { color: var(--coral); } .t-etc { color: var(--slate); }
+.more { margin: 14px auto 22px; display: block; padding: 8px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.empty { padding: 32px 20px; color: var(--muted); text-align: center; }
+
+.detail { flex: 1; min-height: 0; overflow-y: auto; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; }
+.back { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 4px 0; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.detail h2 { font-family: var(--font-head); font-size: 1.35rem; line-height: 1.3; margin: 10px 0 4px; text-wrap: balance; }
+.detail .sub { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+.hours { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+.hours th, .hours td { text-align: left; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.hours th { font-weight: 500; color: var(--muted); width: 38%; }
+.closed { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 16px; }
+.closed .lbl, dt { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+dl { margin: 0; display: grid; gap: 10px; }
+dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.maplinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.maplinks .lbl { width: 100%; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.maplinks a { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; text-decoration: none; font-size: 0.86rem; font-weight: 500; }
+.maplinks a:hover { background: var(--accent-soft); }
+.rvl { margin-top: 16px; }
+.rv { width: 100%; height: 220px; border-radius: var(--r); overflow: hidden; margin-top: 6px; background: var(--bg); }
+.kpop { position: relative; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 28px 10px 14px; font-size: 0.88rem; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); max-width: 260px; white-space: normal; }
+.kpop b { display: block; font-size: 0.95rem; }
+.kpop [data-open] { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
+.kpop .kx { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: var(--muted); }
+.copy { margin-left: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; font-size: 0.75rem; padding: 1px 7px; cursor: pointer; }
+.note { font-size: 0.78rem; color: var(--muted); margin-top: 18px; }
+
+.mapwrap { position: relative; min-width: 0; min-height: 0; }
+#map { position: absolute; inset: 0; background: var(--sea); }
+.leaflet-container { font-family: var(--font-body); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--fg); }
+.leaflet-popup-content { margin: 10px 14px; font-size: 0.88rem; }
+.leaflet-popup-content b { display: block; font-size: 0.95rem; }
+.leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
+.leaflet-bar a { background: var(--surface); color: var(--fg); border-color: var(--line); }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted); }
+.leaflet-control-attribution a { color: var(--accent); }
+.legend {
+  position: absolute; z-index: 500; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font-size: 0.78rem;
+  display: grid; gap: 3px;
+}
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+.foot {
+  font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); background: var(--surface);
+  padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  .app { display: flex; flex-direction: column; }
+  .mapwrap { order: -1; height: 46vh; min-height: 280px; }
+  .legend { display: none; }
+  .side { border-right: 0; }
+  .list, .detail { overflow: visible; }
+  .filters { padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .item, .detail { padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="5" width="5" height="20" rx="1" fill="var(--accent)"/><rect x="10" y="3" width="5" height="22" rx="1" fill="var(--brass)"/><rect x="17.5" y="6" width="5" height="19" rx="1" transform="rotate(-12 20 15)" fill="var(--coral)"/><rect x="2" y="25" width="26" height="2" rx="1" fill="var(--fg)"/></svg>
+    <h1><span data-i18n="title">전국 도서관 한눈에</span><small data-i18n="tagline">위치 · 운영시간 · 휴관일</small></h1>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" id="lang-ko" data-lang="ko" aria-pressed="true">한국어</button>
+    <button type="button" id="lang-en" data-lang="en" aria-pressed="false">English</button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="side" aria-label="도서관 목록">
+    <div class="filters">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="q" type="search" autocomplete="off" data-i18n-ph="search" placeholder="도서관 이름, 주소로 검색">
+      </label>
+      <div class="row">
+        <select id="sido" aria-label="시·도"></select>
+        <select id="sgg" aria-label="시·군·구"></select>
+      </div>
+      <div class="chips" id="types"></div>
+      <div class="count" id="count" aria-live="polite"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="detail" id="detail" hidden></div>
+  </section>
+  <section class="mapwrap" aria-label="지도">
+    <div id="map"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+</main>
+<footer class="foot" id="foot"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(function () {
+  const T = {
+    ko: {
+      title: "전국 도서관 한눈에", tagline: "위치 · 운영시간 · 휴관일", search: "도서관 이름, 주소로 검색",
+      allSido: "전체 시·도", allSgg: "전체 시·군·구", all: "전체",
+      count: (n, t) => `<b>${n.toLocaleString()}</b>곳 / 전체 ${t.toLocaleString()}곳`,
+      more: "더 보기", empty: "조건에 맞는 도서관이 없어요. 검색어나 지역을 바꿔보세요.",
+      back: "목록으로", weekday: "평일", sat: "토요일", holiday: "일요일·공휴일", closedDay: "휴관일", notOpen: "운영 안 함", unknown: "정보 없음",
+      addr: "주소", tel: "전화", web: "홈페이지", operator: "운영기관", copy: "복사", copied: "복사됨",
+      details: "자세히 보기", roadviewHere: "로드뷰", noRoadview: "이 도서관 주변에는 로드뷰 사진이 없어요.", openIn: "다른 지도에서 보기", naver: "네이버 지도", kakao: "카카오맵", roadview: "카카오 로드뷰", noMap: "지도 위치 정보가 없어 지도에는 표시되지 않아요.",
+      asof: d => `데이터 기준일 ${d}`, verify: "운영시간과 휴관일은 바뀔 수 있으니 방문 전에 도서관에 확인하세요.",
+      foot: "출처: 공공데이터포털 전국도서관표준데이터(문화체육관광부). 지자체가 등록한 도서관만 포함되어 일부 작은도서관이 빠져 있을 수 있어요.",
+      loading: "도서관 정보를 불러오는 중…", loadErr: "도서관 정보를 불러오지 못했어요. 새로고침해 주세요.",
+      types: { pub: "공공도서관", small: "작은도서관", kid: "어린이도서관", etc: "기타" }
+    },
+    en: {
+      title: "Libraries of Korea", tagline: "Locations · Hours · Closed days", search: "Search by library name or address",
+      allSido: "All provinces", allSgg: "All districts", all: "All",
+      count: (n, t) => `<b>${n.toLocaleString()}</b> of ${t.toLocaleString()} libraries`,
+      more: "Show more", empty: "No libraries match. Try a different search or region.",
+      back: "Back to list", weekday: "Weekdays", sat: "Saturday", holiday: "Sun & holidays", closedDay: "Closed", notOpen: "Closed", unknown: "No data",
+      addr: "Address (Korean)", tel: "Phone", web: "Website", operator: "Operated by", copy: "Copy", copied: "Copied",
+      details: "View details", roadviewHere: "Road view", noRoadview: "No road view photos are available near this library.", openIn: "Open in another map", naver: "Naver Map", kakao: "Kakao Map", roadview: "Kakao Road View", noMap: "This library has no map location, so it is not shown on the map.",
+      asof: d => `Data as of ${d}`, verify: "Hours and closed days can change. Please check with the library before visiting.",
+      foot: "Source: National Library Standard Data, Public Data Portal (Ministry of Culture, Sports and Tourism). Only libraries registered by local governments are included, so some small libraries may be missing. English names are romanized automatically.",
+      loading: "Loading libraries…", loadErr: "Could not load library data. Please refresh the page.",
+      types: { pub: "Public", small: "Small library", kid: "Children's", etc: "Other" }
+    }
+  };
+  const TYPE_KEY = t => t === "공공도서관" ? "pub" : t === "작은도서관" ? "small" : t === "어린이도서관" ? "kid" : "etc";
+  const TYPE_VAR = { pub: "--accent", small: "--brass", kid: "--coral", etc: "--slate" };
+  const PAGE = 60;
+
+  let lang = "ko";
+  try { lang = localStorage.getItem("lib-lang") || "ko"; } catch (e) {}
+  if (!T[lang]) lang = "ko";
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  let DATA = [], view = [], shown = PAGE, current = null;
+  const state = { q: "", sido: "", sgg: "", type: "" };
+
+  /* ---------- English for closed-day text ---------- */
+  const CLOSED_EN = [
+    [/연중\s*무휴/g, "Open all year"], [/(국가지정|법정|관공서)?\s*공휴일/g, "public holidays"], [/명절\s*연휴|명절/g, "national holidays"],
+    [/설날?\s*(당일|연휴)?/g, "Lunar New Year"], [/추석\s*(당일|연휴)?/g, "Chuseok"], [/신정/g, "New Year's Day"],
+    [/매월/g, "monthly "], [/매주/g, "every "], [/첫\s*째\s*주?|첫번째/g, "1st "], [/둘\s*째\s*주?|두번째/g, "2nd "], [/셋\s*째\s*주?|세번째/g, "3rd "],
+    [/넷\s*째\s*주?|네번째/g, "4th "], [/다섯\s*째\s*주?/g, "5th "], [/마지막\s*주?/g, "last "], [/격주/g, "every other "],
+    [/월요일/g, "Mon"], [/화요일/g, "Tue"], [/수요일/g, "Wed"], [/목요일/g, "Thu"], [/금요일/g, "Fri"], [/토요일/g, "Sat"], [/일요일/g, "Sun"],
+    [/월/g, "Mon"], [/화/g, "Tue"], [/수/g, "Wed"], [/목/g, "Thu"], [/금/g, "Fri"], [/토/g, "Sat"], [/일/g, "Sun"],
+    [/및|\+|,|·|\//g, ", "], [/\s{2,}/g, " "]
+  ];
+  function closedText(s) {
+    if (!s) return T[lang].unknown;
+    if (lang === "ko") return s;
+    let e = s;
+    for (const [re, to] of CLOSED_EN) e = e.replace(re, to);
+    e = e.replace(/(,\s*)+/g, ", ").replace(/^\s*,\s*|\s*,\s*$/g, "").trim();
+    return /[가-힣]/.test(e) ? `${e} (${s})` : e.charAt(0).toUpperCase() + e.slice(1);
+  }
+  const hrs = h => h ? `${h[0]}–${h[1]}` : T[lang].notOpen;
+  const nm = d => lang === "en" ? d.name_en : d.name;
+  const place = d => lang === "en" ? `${d.sigungu_en}, ${d.sido_en}` : `${d.sido} ${d.sigungu}`;
+
+  /* ---------- Map ---------- */
+  // Kakao Maps JavaScript key (a browser key; it only works on the site addresses registered in Kakao Developers).
+  const KAKAO_KEY = "f2be18484ead1bf7ac871bdd6ef1f921";
+  const CENTER = [36.2, 127.8];
+  let M = null;                    // active map adapter: { kind, draw, fit, focus, resize, restyle }
+  const popupHtml = d => `<b>${esc(nm(d))}</b>${esc(lang === "en" ? d.type_en : d.type)} · ${esc(place(d))}<br>${esc(T[lang].weekday)} ${esc(hrs(d.weekday))}<br><button type="button" data-open="${d.id}">${esc(T[lang].details)} →</button>`;
+
+  function leafletAdapter() {
+    const map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: 6, maxZoom: 18 }).setView(CENTER, 7);
+    map.setMaxBounds([[30.5, 121], [40.5, 134]]);
+    let outline = null;
+    fetch("data/korea.json").then(r => r.json()).then(g => {
+      outline = L.geoJSON(g, { interactive: false, style: f => ({ color: css("--land-line"), weight: 1, fillColor: css("--land"), fillOpacity: f.properties.k ? 1 : 0.55 }) }).addTo(map);
+      outline.bringToBack();
+    }).catch(() => {});
+    const tiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      subdomains: "abcd", maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    });
+    let tileErr = 0, tileOk = 0;
+    tiles.on("tileerror", () => { if (++tileErr > 3 && !tileOk) map.removeLayer(tiles); });
+    tiles.on("tileload", () => { tileOk++; if (outline) map.removeLayer(outline); });
+    tiles.addTo(map);
+    const layer = L.layerGroup().addTo(map), byId = new Map();
+    map.on("popupopen", e => {
+      const b = e.popup.getElement().querySelector("[data-open]");
+      if (b) b.addEventListener("click", () => openDetail(+b.dataset.open, false));
+    });
+    return {
+      kind: "leaflet",
+      draw(rows) {
+        layer.clearLayers(); byId.clear();
+        for (const d of rows) {
+          if (d.lat == null) continue;
+          const m = L.circleMarker([d.lat, d.lng], { radius: 5, weight: 1.2, color: css("--surface"), fillColor: css(TYPE_VAR[TYPE_KEY(d.type)]), fillOpacity: 0.9 });
+          m.bindPopup(() => popupHtml(d)); m.addTo(layer); byId.set(d.id, m);
+        }
+      },
+      fit(pts, all) { if (all) map.setView(CENTER, 7); else map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 15 }); },
+      focus(d) { map.setView([d.lat, d.lng], Math.max(map.getZoom(), 15)); const m = byId.get(d.id); if (m) m.openPopup(); },
+      resize() { map.invalidateSize(); },
+      restyle() { if (outline) outline.setStyle(() => ({ color: css("--land-line"), fillColor: css("--land") })); }
+    };
+  }
+
+  function kakaoAdapter() {
+    const k = kakao.maps;
+    const map = new k.Map($("map"), { center: new k.LatLng(CENTER[0], CENTER[1]), level: 13 });
+    map.addControl(new k.ZoomControl(), k.ControlPosition.RIGHT);
+    map.setMaxLevel(13);
+    const clusterer = new k.MarkerClusterer({ map, averageCenter: true, minLevel: 9, gridSize: 50, disableClickZoom: false });
+    const icons = {};
+    const icon = key => icons[key] || (icons[key] = new k.MarkerImage(
+      "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6" fill="${css(TYPE_VAR[key])}" stroke="#fff" stroke-width="2"/></svg>`),
+      new k.Size(16, 16), { offset: new k.Point(8, 8) }));
+    const pop = new k.CustomOverlay({ yAnchor: 1.15, zIndex: 5 });
+    const popEl = document.createElement("div"); popEl.className = "kpop";
+    popEl.addEventListener("click", e => {
+      const b = e.target.closest("[data-open]"); if (b) openDetail(+b.dataset.open, false);
+      if (e.target.closest("[data-close]")) pop.setMap(null);
+    });
+    k.event.addListener(map, "click", () => pop.setMap(null));
+    const byId = new Map();
+    function show(d) {
+      popEl.innerHTML = `<button type="button" class="kx" data-close aria-label="close">×</button>` + popupHtml(d);
+      pop.setContent(popEl); pop.setPosition(new k.LatLng(d.lat, d.lng)); pop.setMap(map);
+    }
+    return {
+      kind: "kakao",
+      draw(rows) {
+        clusterer.clear(); byId.clear(); pop.setMap(null);
+        const ms = [];
+        for (const d of rows) {
+          if (d.lat == null) continue;
+          const m = new k.Marker({ position: new k.LatLng(d.lat, d.lng), image: icon(TYPE_KEY(d.type)), title: nm(d) });
+          k.event.addListener(m, "click", () => show(d));
+          ms.push(m); byId.set(d.id, m);
+        }
+        clusterer.addMarkers(ms);
+      },
+      fit(pts, all) {
+        if (all) { map.setCenter(new k.LatLng(CENTER[0], CENTER[1])); map.setLevel(13); return; }
+        const b = new k.LatLngBounds(); pts.forEach(p => b.extend(new k.LatLng(p[0], p[1])));
+        map.setBounds(b, 40, 40, 40, 40); if (map.getLevel() < 4) map.setLevel(4);
+      },
+      focus(d) { map.setLevel(Math.min(map.getLevel(), 3)); map.setCenter(new k.LatLng(d.lat, d.lng)); show(d); },
+      resize() { map.relayout(); },
+      restyle() {}
+    };
+  }
+
+  function roadview(d) {
+    const box = $("rv"); if (!box || M?.kind !== "kakao" || d.lat == null) return;
+    const k = kakao.maps, pos = new k.LatLng(d.lat, d.lng);
+    new k.RoadviewClient().getNearestPanoId(pos, 100, id => {
+      if (!$("rv") || current !== d.id) return;
+      if (id === null) { box.outerHTML = `<p class="note">${esc(T[lang].noRoadview)}</p>`; return; }
+      box.hidden = false;
+      const rv = new k.Roadview(box); rv.setPanoId(id, pos);
+    });
+  }
+
+  function startMap(done) {
+    let settled = false;
+    const finish = useKakao => {
+      if (settled) return; settled = true;
+      try { M = useKakao ? kakaoAdapter() : leafletAdapter(); } catch (e) { M = leafletAdapter(); }
+      done();
+    };
+    if (!KAKAO_KEY || !/^https?:$/.test(location.protocol)) return finish(false);
+    const s = document.createElement("script");
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=clusterer&autoload=false`;
+    s.onload = () => { try { kakao.maps.load(() => finish(true)); } catch (e) { finish(false); } };
+    s.onerror = () => finish(false);
+    document.head.appendChild(s);
+    setTimeout(() => finish(false), 6000);   // unregistered address or blocked: fall back to OpenStreetMap
+  }
+
+  function drawMarkers() { if (M) M.draw(view); }
+  function fitView() {
+    if (!M) return;
+    const pts = view.filter(d => d.lat != null).map(d => [d.lat, d.lng]);
+    if (!pts.length) return;
+    M.fit(pts, !state.sido && !state.q && !state.sgg);
+  }
+
+  /* ---------- Filters ---------- */
+  function fillSido() {
+    const s = $("sido"), list = [...new Map(DATA.map(d => [d.sido, d.sido_en])).entries()].sort((a, b) => a[0].localeCompare(b[0], "ko"));
+    s.innerHTML = `<option value="">${esc(T[lang].allSido)}</option>` + list.map(([k, e]) => `<option value="${esc(k)}">${esc(lang === "en" ? e : k)}</option>`).join("");
+    s.value = state.sido;
+  }
+  function fillSgg() {
+    const s = $("sgg");
+    const list = state.sido ? [...new Map(DATA.filter(d => d.sido === state.sido).map(d => [d.sigungu, d.sigungu_en])).entries()].sort((a, b) => a[0].localeCompare(b[0], "ko")) : [];
+    s.innerHTML = `<option value="">${esc(T[lang].allSgg)}</option>` + list.map(([k, e]) => `<option value="${esc(k)}">${esc(lang === "en" ? e : k)}</option>`).join("");
+    s.disabled = !state.sido; s.value = state.sgg;
+  }
+  function fillTypes() {
+    const keys = ["", "pub", "small", "kid", "etc"];
+    $("types").innerHTML = keys.map(k => `<button type="button" class="chip" id="type-${k || "all"}" data-type="${k}" aria-pressed="${state.type === k}">${k ? `<i style="background:var(${TYPE_VAR[k]})"></i>` : ""}${esc(k ? T[lang].types[k] : T[lang].all)}</button>`).join("");
+    $("legend").innerHTML = keys.slice(1).map(k => `<span><i style="background:var(${TYPE_VAR[k]})"></i>${esc(T[lang].types[k])}</span>`).join("");
+  }
+
+  function apply(fit) {
+    const q = state.q.trim().toLowerCase().replace(/\s+/g, "");
+    view = DATA.filter(d =>
+      (!state.sido || d.sido === state.sido) &&
+      (!state.sgg || d.sigungu === state.sgg) &&
+      (!state.type || TYPE_KEY(d.type) === state.type) &&
+      (!q || d._s.includes(q)));
+    shown = PAGE;
+    $("count").innerHTML = T[lang].count(view.length, DATA.length);
+    renderList(); drawMarkers();
+    if (fit) fitView();
+  }
+
+  function renderList() {
+    const el = $("list");
+    if (!view.length) { el.innerHTML = `<p class="empty">${esc(T[lang].empty)}</p>`; return; }
+    el.innerHTML = view.slice(0, shown).map(d => {
+      const k = TYPE_KEY(d.type);
+      return `<button type="button" class="item" data-id="${d.id}" aria-current="${current === d.id}">
+        <span class="nm">${esc(nm(d))}<span class="badge t-${k}">${esc(T[lang].types[k] === T[lang].types.etc ? (lang === "en" ? d.type_en : d.type) : T[lang].types[k])}</span></span>
+        <span class="meta" style="display:block">${esc(place(d))}</span>
+        <span class="hrs" style="display:block">${esc(T[lang].weekday)} ${esc(hrs(d.weekday))} · ${esc(T[lang].closedDay)} ${esc(closedText(d.closed))}</span>
+      </button>`;
+    }).join("") + (shown < view.length ? `<button type="button" class="more" id="more">${esc(T[lang].more)} (${(view.length - shown).toLocaleString()})</button>` : "");
+  }
+
+  function openDetail(id, fly = true) {
+    const d = DATA[id]; if (!d) return;
+    current = id;
+    const k = TYPE_KEY(d.type), t = T[lang];
+    const web = d.web && /^https?:\/\//i.test(d.web) ? d.web : d.web ? "http://" + d.web : "";
+    $("detail").innerHTML = `
+      <button type="button" class="back" id="back">← ${esc(t.back)}</button>
+      <h2>${esc(nm(d))}</h2>
+      <p class="sub"><span class="badge t-${k}">${esc(lang === "en" ? d.type_en : d.type)}</span> ${esc(place(d))}${lang === "en" ? ` · ${esc(d.name)}` : ""}</p>
+      <table class="hours"><tbody>
+        <tr><th>${esc(t.weekday)}</th><td>${esc(hrs(d.weekday))}</td></tr>
+        <tr><th>${esc(t.sat)}</th><td>${esc(hrs(d.sat))}</td></tr>
+        <tr><th>${esc(t.holiday)}</th><td>${esc(hrs(d.holiday))}</td></tr>
+      </tbody></table>
+      <div class="closed"><div class="lbl">${esc(t.closedDay)}</div>${esc(closedText(d.closed))}</div>
+      <dl>
+        <div><dt>${esc(t.addr)}</dt><dd>${esc(d.addr || t.unknown)}${d.addr ? ` <button type="button" class="copy" data-copy="${esc(d.addr)}">${esc(t.copy)}</button>` : ""}</dd></div>
+        <div><dt>${esc(t.tel)}</dt><dd>${d.tel ? `<span>${esc(d.tel)}</span> <button type="button" class="copy" data-copy="${esc(d.tel)}">${esc(t.copy)}</button>` : esc(t.unknown)}</dd></div>
+        ${web ? `<div><dt>${esc(t.web)}</dt><dd><a href="${esc(web)}" target="_blank" rel="noopener">${esc(d.web)}</a></dd></div>` : ""}
+        ${d.operator ? `<div><dt>${esc(t.operator)}</dt><dd>${esc(d.operator)}</dd></div>` : ""}
+      </dl>
+      <div class="maplinks"><div class="lbl">${esc(t.openIn)}</div>
+        <a href="https://map.naver.com/p/search/${encodeURIComponent(d.name + " " + d.sigungu)}" target="_blank" rel="noopener">${esc(t.naver)} ↗</a>
+        ${d.lat != null ? `<a href="https://map.kakao.com/link/map/${encodeURIComponent(d.name)},${d.lat},${d.lng}" target="_blank" rel="noopener">${esc(t.kakao)} ↗</a>
+        <a href="https://map.kakao.com/link/roadview/${d.lat},${d.lng}" target="_blank" rel="noopener">${esc(t.roadview)} ↗</a>` : `<a href="https://map.kakao.com/?q=${encodeURIComponent(d.name)}" target="_blank" rel="noopener">${esc(t.kakao)} ↗</a>`}
+      </div>
+      ${d.lat != null && M?.kind === "kakao" ? `<div class="lbl rvl">${esc(t.roadviewHere)}</div><div id="rv" class="rv" hidden></div>` : ""}
+      ${d.lat == null ? `<p class="note">${esc(t.noMap)}</p>` : ""}
+      <p class="note">${esc(t.asof(d.asof))}. ${esc(t.verify)}</p>`;
+    $("list").hidden = true; $("detail").hidden = false; $("detail").scrollTop = 0;
+    if (d.lat != null && fly && M) M.focus(d);
+    roadview(d);
+    if (matchMedia("(max-width: 820px)").matches && !fly) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function closeDetail() {
+    $("detail").hidden = true; $("list").hidden = false; renderList();
+  }
+
+  /* ---------- Language ---------- */
+  function setLang(l) {
+    lang = l; try { localStorage.setItem("lib-lang", l); } catch (e) {}
+    document.documentElement.lang = l;
+    document.title = T[l].title;
+    document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = T[l][e.dataset.i18n]);
+    document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = T[l][e.dataset.i18nPh]);
+    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+    $("foot").textContent = T[l].foot;
+    if (!DATA.length) return;
+    fillSido(); fillSgg(); fillTypes();
+    $("count").innerHTML = T[l].count(view.length, DATA.length);
+    renderList(); drawMarkers();
+    if (!$("detail").hidden && current != null) openDetail(current, false);
+  }
+
+  /* ---------- Events ---------- */
+  let qt;
+  $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; closeDetail(); apply(true); }, 220); });
+  $("sido").addEventListener("change", e => { state.sido = e.target.value; state.sgg = ""; fillSgg(); closeDetail(); apply(true); });
+  $("sgg").addEventListener("change", e => { state.sgg = e.target.value; closeDetail(); apply(true); });
+  $("types").addEventListener("click", e => { const b = e.target.closest("[data-type]"); if (!b) return; state.type = b.dataset.type; fillTypes(); closeDetail(); apply(false); });
+  $("list").addEventListener("click", e => {
+    if (e.target.id === "more") { shown += PAGE; renderList(); return; }
+    const b = e.target.closest(".item"); if (b) openDetail(+b.dataset.id, true);
+  });
+  $("detail").addEventListener("click", e => {
+    if (e.target.id === "back") { closeDetail(); return; }
+    const c = e.target.closest("[data-copy]");
+    if (c) {
+      const done = () => { c.textContent = T[lang].copied; setTimeout(() => c.textContent = T[lang].copy, 1500); };
+      try { navigator.clipboard.writeText(c.dataset.copy).then(done, () => selectPrev(c)); } catch (err) { selectPrev(c); }
+    }
+  });
+  function selectPrev(c) {
+    const r = document.createRange(); r.selectNodeContents(c.previousElementSibling || c.parentNode.firstChild);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawMarkers(); if (M) M.restyle(); });
+
+  /* ---------- Load ---------- */
+  setLang(lang);
+  startMap(() => { drawMarkers(); fitView(); setTimeout(() => M.resize(), 50); });
+  $("list").innerHTML = `<p class="empty">${esc(T[lang].loading)}</p>`;
+  fetch("data/libraries.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(rows => {
+    DATA = rows.sort((a, b) => a.sido.localeCompare(b.sido, "ko") || a.sigungu.localeCompare(b.sigungu, "ko") || a.name.localeCompare(b.name, "ko"));
+    DATA.forEach((d, i) => { d.id = i; d._s = (d.name + d.name_en + d.addr + d.sido + d.sigungu + d.sigungu_en + d.sido_en).toLowerCase().replace(/\s+/g, ""); });
+    setLang(lang); apply(false);
+  }).catch(() => { $("list").innerHTML = `<p class="empty">${esc(T[lang].loadErr)}</p>`; });
+})();
+</script>
+
+</html>
