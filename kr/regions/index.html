@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시·도별 도서관 목록 | 전국 도서관 한눈에</title>
+<meta name="description" content="전국 18개 시·도의 공공도서관·작은도서관 3,573곳 운영시간과 휴관일을 지역별로 찾아보세요.">
+<link rel="canonical" href="https://librarieshere.com/kr/regions/">
+<meta property="og:type" content="website"><meta property="og:title" content="시·도별 도서관 목록 | 전국 도서관 한눈에"><meta property="og:description" content="전국 18개 시·도의 공공도서관·작은도서관 3,573곳 운영시간과 휴관일을 지역별로 찾아보세요."><meta property="og:url" content="https://librarieshere.com/kr/regions/">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#f3f5f2;--surface:#fff;--fg:#18231e;--muted:#5c6b63;--line:#d9e0db;--accent:#1d6a4c;--accent-soft:#e2efe8;--brass:#a9802f;--coral:#c4553f;--slate:#50708f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111814;--surface:#18211c;--fg:#e4ebe6;--muted:#9aaba1;--line:#2c3a32;--accent:#5fbf93;--accent-soft:#1f3529;--brass:#d3aa57;--coral:#e58673;--slate:#8fb0cf;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--fg);font:15px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.top a.home{font-weight:700;text-decoration:none;color:var(--fg);display:flex;align-items:center;gap:8px;margin-right:auto}
+.btn{display:inline-block;background:var(--accent);color:var(--surface);text-decoration:none;font-weight:600;padding:8px 16px;border-radius:999px}
+h1{font-size:1.7rem;line-height:1.3;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 22px;max-width:65ch}
+h2{font-size:1.15rem;margin:30px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h2 small{color:var(--muted);font-weight:400;font-size:.85rem}
+.lib{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.lib h3{margin:0;font-size:1rem;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.lib h3 span.en{font-weight:400;color:var(--muted);font-size:.85rem}
+.lib dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:8px 0 0;font-size:.9rem;font-variant-numeric:tabular-nums}
+.lib dt{color:var(--muted)} .lib dd{margin:0;overflow-wrap:anywhere}
+.badge{font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.t-pub{color:var(--accent)}.t-small{color:var(--brass)}.t-kid{color:var(--coral)}.t-etc{color:var(--slate)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:0;list-style:none}
+.grid a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--fg)}
+.grid a b{display:block} .grid a span{color:var(--muted);font-size:.85rem}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.toc a{font-size:.85rem;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;background:var(--surface)}
+footer{margin-top:36px;color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body><div class="wrap"><div class="top"><a class="home" href="../"><svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="5" width="5" height="20" rx="1" fill="#1d6a4c"/><rect x="10" y="3" width="5" height="22" rx="1" fill="#a9802f"/><rect x="17.5" y="6" width="5" height="19" rx="1" transform="rotate(-12 20 15)" fill="#c4553f"/><rect x="2" y="25" width="26" height="2" rx="1" fill="currentColor"/></svg> 전국 도서관 한눈에</a><a class="btn" href="../">지도에서 찾기</a></div><h1>시·도별 도서관 목록</h1><p class="lead">전국 도서관 3,573곳의 운영시간과 휴관일을 시·도별로 정리했어요. Browse libraries in Korea by province.</p><ul class="grid"><li><a href="gangwon.html"><b>강원특별자치도</b><span>107곳 · Gangwon</span></a></li><li><a href="gyeonggi-do.html"><b>경기도</b><span>501곳 · Gyeonggi-do</span></a></li><li><a href="gyeongsangnam-do.html"><b>경상남도</b><span>318곳 · Gyeongsangnam-do</span></a></li><li><a href="gyeongsangbuk-do.html"><b>경상북도</b><span>164곳 · Gyeongsangbuk-do</span></a></li><li><a href="gwangju.html"><b>광주광역시</b><span>13곳 · Gwangju</span></a></li><li><a href="daegu.html"><b>대구광역시</b><span>241곳 · Daegu</span></a></li><li><a href="daejeon.html"><b>대전광역시</b><span>99곳 · Daejeon</span></a></li><li><a href="busan.html"><b>부산광역시</b><span>220곳 · Busan</span></a></li><li><a href="seoul.html"><b>서울특별시</b><span>533곳 · Seoul</span></a></li><li><a href="sejong.html"><b>세종특별자치시</b><span>24곳 · Sejong</span></a></li><li><a href="ulsan.html"><b>울산광역시</b><span>152곳 · Ulsan</span></a></li><li><a href="incheon.html"><b>인천광역시</b><span>282곳 · Incheon</span></a></li><li><a href="jeonnam-gwangju.html"><b>전남광주통합특별시</b><span>413곳 · Jeonnam-Gwangju</span></a></li><li><a href="jeollanam-do.html"><b>전라남도</b><span>61곳 · Jeollanam-do</span></a></li><li><a href="jeonbuk.html"><b>전북특별자치도</b><span>175곳 · Jeonbuk</span></a></li><li><a href="jeju.html"><b>제주특별자치도</b><span>83곳 · Jeju</span></a></li><li><a href="chungcheongnam-do.html"><b>충청남도</b><span>100곳 · Chungcheongnam-do</span></a></li><li><a href="chungcheongbuk-do.html"><b>충청북도</b><span>87곳 · Chungcheongbuk-do</span></a></li></ul><footer>출처: 공공데이터포털 전국도서관표준데이터(문화체육관광부). 운영시간과 휴관일은 바뀔 수 있으니 방문 전에 도서관에 확인하세요.</footer></div></body>
+</html>
