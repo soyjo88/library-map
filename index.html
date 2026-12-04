@@ -792,7 +792,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .maplinks a:hover { background: var(--accent-soft); }
 .rvl { margin-top: 16px; }
 .rv { width: 100%; height: 220px; border-radius: var(--r); overflow: hidden; margin-top: 6px; background: var(--bg); }
-.kpop { position: relative; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 28px 10px 14px; font-size: 0.88rem; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); max-width: 260px; white-space: normal; }
+.kpop { position: relative; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 28px 10px 14px; font-size: 0.88rem; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); width: 240px; white-space: normal; }
 .kpop b { display: block; font-size: 0.95rem; }
 .kpop [data-open] { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
 .kpop .kx { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: var(--muted); }
@@ -988,6 +988,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     const map = new k.Map($("map"), { center: new k.LatLng(CENTER[0], CENTER[1]), level: 13 });
     map.addControl(new k.ZoomControl(), k.ControlPosition.RIGHT);
     map.setMaxLevel(13);
+    // keep Kakao's idea of the map size in sync with the page layout
+    try { new ResizeObserver(() => map.relayout()).observe($("map")); } catch (e) {}
     const clusterer = new k.MarkerClusterer({ map, averageCenter: true, minLevel: 9, gridSize: 50, disableClickZoom: false });
     const icons = {};
     const icon = key => icons[key] || (icons[key] = new k.MarkerImage(
@@ -1019,11 +1021,12 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
         clusterer.addMarkers(ms);
       },
       fit(pts, all) {
+        map.relayout();
         if (all) { map.setCenter(new k.LatLng(CENTER[0], CENTER[1])); map.setLevel(13); return; }
         const b = new k.LatLngBounds(); pts.forEach(p => b.extend(new k.LatLng(p[0], p[1])));
         map.setBounds(b, 40, 40, 40, 40); if (map.getLevel() < 4) map.setLevel(4);
       },
-      focus(d) { map.setLevel(Math.min(map.getLevel(), 3)); map.setCenter(new k.LatLng(d.lat, d.lng)); show(d); },
+      focus(d) { map.relayout(); map.setLevel(Math.min(map.getLevel(), 3)); map.setCenter(new k.LatLng(d.lat, d.lng)); show(d); },
       resize() { map.relayout(); },
       restyle() {}
     };
