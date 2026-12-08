@@ -982,7 +982,13 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     let tileErr = 0, tileOk = 0;
     tiles.on("tileerror", () => { if (++tileErr > 3 && !tileOk) map.removeLayer(tiles); });
     tiles.on("tileload", () => { tileOk++; if (outline) map.removeLayer(outline); });
-    tiles.addTo(map);
+    let glLang = null;
+    if (CFG.gl && L.maplibreGL) {
+      const gl = L.maplibreGL({ style: CFG.gl.style, attribution: CFG.gl.attribution }).addTo(map), mm = gl.getMaplibreMap();
+      glLang = () => { if (!mm.isStyleLoaded()) return; const key = lang === "en" ? "name:en" : lang === "ja" ? "name:ja" : "name:ko";
+        for (const l of mm.getStyle().layers) if (l.type === "symbol" && mm.getLayoutProperty(l.id, "text-field")) mm.setLayoutProperty(l.id, "text-field", ["coalesce", ["get", key], ["get", "name"]]); };
+      mm.on("style.load", glLang);
+    } else tiles.addTo(map);
     const layer = (CFG.cluster && L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 64, disableClusteringAtZoom: 14, chunkedLoading: true, spiderfyOnMaxZoom: false,
       iconCreateFunction: c => { const n = c.getChildCount(), z = n < 10 ? 52 : n < 100 ? 56 : n < 1000 ? 66 : 74; return L.divIcon({ html: `<span>${n.toLocaleString()}</span>`, className: `mc mc${n < 10 ? 1 : n < 100 ? 2 : 3}`, iconSize: [z, z] }); } }) : L.layerGroup()).addTo(map), byId = new Map();
     map.on("popupopen", e => {
@@ -1001,6 +1007,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       },
       fit(pts, all) { if (all) { if (CFG.home) map.fitBounds(CFG.home); else map.setView(CENTER, ZOOM); } else map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 15 }); },
       focus(d) { const m = byId.get(d.id); map.setView([d.lat, d.lng], Math.max(map.getZoom(), 15)); if (m && layer.zoomToShowLayer) { layer.zoomToShowLayer(m, () => m.openPopup()); return; } if (m) m.openPopup(); },
+      relang() { if (glLang) glLang(); },
       resize() { map.invalidateSize(); if (CFG.home && !homeDone) { homeDone = true; map.fitBounds(CFG.home); } },
       restyle() { if (outline) outline.setStyle(() => ({ color: css("--land-line"), fillColor: css("--land") })); }
     };
@@ -1182,6 +1189,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = T[l][e.dataset.i18nPh]);
     document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
     $("foot").innerHTML = `${esc(T[l].foot)} <a href="${CFG.regionsHref || "regions/"}">${esc(T[l].regions)}</a>`;
+    if (M && M.relang) M.relang();
     if (!DATA.length) return;
     fillSido(); fillSgg(); fillTypes();
     $("count").innerHTML = T[l].count(view.length, DATA.length);
