@@ -916,6 +916,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       types: { pub: "Public", small: "Small library", kid: "Children's", etc: "Other" }
     }
   };
+  const CFG = window.LIB_CFG || {};
+  for (const l of ["ko", "en"]) Object.assign(T[l], (CFG.t || {})[l] || {});
   const TYPE_KEY = t => t === "공공도서관" ? "pub" : t === "작은도서관" ? "small" : t === "어린이도서관" ? "kid" : "etc";
   const TYPE_VAR = { pub: "--accent", small: "--brass", kid: "--coral", etc: "--slate" };
   const PAGE = 60;
@@ -955,16 +957,16 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 
   /* ---------- Map ---------- */
   // Kakao Maps JavaScript key (a browser key; it only works on the site addresses registered in Kakao Developers).
-  const KAKAO_KEY = "f2be18484ead1bf7ac871bdd6ef1f921";
-  const CENTER = [36.2, 127.8];
+  const KAKAO_KEY = CFG.kakao !== undefined ? CFG.kakao : "f2be18484ead1bf7ac871bdd6ef1f921";
+  const CENTER = CFG.center || [36.2, 127.8], ZOOM = CFG.zoom || 7;
   let M = null;                    // active map adapter: { kind, draw, fit, focus, resize, restyle }
-  const popupHtml = d => `<b>${esc(nm(d))}</b>${esc(lang === "en" ? d.type_en : d.type)} · ${esc(place(d))}<br>${esc(T[lang].weekday)} ${esc(hrs(d.weekday))}<br><button type="button" data-open="${d.id}">${esc(T[lang].details)} →</button>`;
+  const popupHtml = d => `<b>${esc(nm(d))}</b>${esc(lang === "en" ? d.type_en : d.type)} · ${esc(place(d))}<br>${CFG.hoursNote && !d.weekday ? esc(T[lang].hoursNote) : `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))}`}<br><button type="button" data-open="${d.id}">${esc(T[lang].details)} →</button>`;
 
   function leafletAdapter() {
-    const map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: 6, maxZoom: 18 }).setView(CENTER, 7);
-    map.setMaxBounds([[30.5, 121], [40.5, 134]]);
+    const map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: CFG.minZoom || 6, maxZoom: 18 }).setView(CENTER, ZOOM);
+    map.setMaxBounds(CFG.bounds || [[30.5, 121], [40.5, 134]]);
     let outline = null;
-    fetch("data/korea.json").then(r => r.json()).then(g => {
+    (CFG.outline === false ? Promise.reject() : fetch(CFG.outline || "data/korea.json")).then(r => r.json()).then(g => {
       outline = L.geoJSON(g, { interactive: false, style: f => ({ color: css("--land-line"), weight: 1, fillColor: css("--land"), fillOpacity: f.properties.k ? 1 : 0.55 }) }).addTo(map);
       outline.bringToBack();
     }).catch(() => {});
@@ -991,7 +993,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
           m.bindPopup(() => popupHtml(d)); m.addTo(layer); byId.set(d.id, m);
         }
       },
-      fit(pts, all) { if (all) map.setView(CENTER, 7); else map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 15 }); },
+      fit(pts, all) { if (all) map.setView(CENTER, ZOOM); else map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 15 }); },
       focus(d) { map.setView([d.lat, d.lng], Math.max(map.getZoom(), 15)); const m = byId.get(d.id); if (m) m.openPopup(); },
       resize() { map.invalidateSize(); },
       restyle() { if (outline) outline.setStyle(() => ({ color: css("--land-line"), fillColor: css("--land") })); }
@@ -1084,7 +1086,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 
   /* ---------- Filters ---------- */
   function fillSido() {
-    const s = $("sido"), list = [...new Map(DATA.map(d => [d.sido, d.sido_en])).entries()].sort((a, b) => a[0].localeCompare(b[0], "ko"));
+    const s = $("sido"), list = [...new Map(DATA.map(d => [d.sido, d.sido_en])).entries()]; if (!CFG.keepOrder) list.sort((a, b) => a[0].localeCompare(b[0], "ko"));
     s.innerHTML = `<option value="">${esc(T[lang].allSido)}</option>` + list.map(([k, e]) => `<option value="${esc(k)}">${esc(lang === "en" ? e : k)}</option>`).join("");
     s.value = state.sido;
   }
@@ -1095,7 +1097,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     s.disabled = !state.sido; s.value = state.sgg;
   }
   function fillTypes() {
-    const keys = ["", "pub", "small", "kid", "etc"];
+    const keys = CFG.types || ["", "pub", "small", "kid", "etc"];
     $("types").innerHTML = keys.map(k => `<button type="button" class="chip" id="type-${k || "all"}" data-type="${k}" aria-pressed="${state.type === k}">${k ? `<i style="background:var(${TYPE_VAR[k]})"></i>` : ""}${esc(k ? T[lang].types[k] : T[lang].all)}</button>`).join("");
     $("legend").innerHTML = keys.slice(1).map(k => `<span><i style="background:var(${TYPE_VAR[k]})"></i>${esc(T[lang].types[k])}</span>`).join("");
   }
@@ -1121,7 +1123,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       return `<button type="button" class="item" data-id="${d.id}" aria-current="${current === d.id}">
         <span class="nm">${esc(nm(d))}<span class="badge t-${k}">${esc(T[lang].types[k] === T[lang].types.etc ? (lang === "en" ? d.type_en : d.type) : T[lang].types[k])}</span></span>
         <span class="meta" style="display:block">${esc(place(d))}</span>
-        <span class="hrs" style="display:block">${esc(T[lang].weekday)} ${esc(hrs(d.weekday))} · ${esc(T[lang].closedDay)} ${esc(closedText(d.closed))}</span>
+        <span class="hrs" style="display:block">${CFG.hoursNote && !d.weekday && !d.closed ? esc(T[lang].hoursNote) : `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))} · ${esc(T[lang].closedDay)} ${esc(closedText(d.closed))}`}</span>
       </button>`;
     }).join("") + (shown < view.length ? `<button type="button" class="more" id="more">${esc(T[lang].more)} (${(view.length - shown).toLocaleString()})</button>` : "");
   }
@@ -1135,12 +1137,12 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       <button type="button" class="back" id="back">← ${esc(t.back)}</button>
       <h2>${esc(nm(d))}</h2>
       <p class="sub"><span class="badge t-${k}">${esc(lang === "en" ? d.type_en : d.type)}</span> ${esc(place(d))}${lang === "en" ? ` · ${esc(d.name)}` : ""}</p>
-      <table class="hours"><tbody>
+      ${CFG.hoursNote && !d.weekday && !d.closed ? `<div class="closed"><div class="lbl">${esc(t.hoursLbl)}</div>${esc(t.hoursNote)}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">${esc(t.web)}</a>` : ""}</div>` : `<table class="hours"><tbody>
         <tr><th>${esc(t.weekday)}</th><td>${esc(hrs(d.weekday))}</td></tr>
         <tr><th>${esc(t.sat)}</th><td>${esc(hrs(d.sat))}</td></tr>
         <tr><th>${esc(t.holiday)}</th><td>${esc(hrs(d.holiday))}</td></tr>
       </tbody></table>
-      <div class="closed"><div class="lbl">${esc(t.closedDay)}</div>${esc(closedText(d.closed))}</div>
+      <div class="closed"><div class="lbl">${esc(t.closedDay)}</div>${esc(closedText(d.closed))}</div>`}
       <dl>
         <div><dt>${esc(t.addr)}</dt><dd>${esc(d.addr || t.unknown)}${d.addr ? ` <button type="button" class="copy" data-copy="${esc(d.addr)}">${esc(t.copy)}</button>` : ""}</dd></div>
         <div><dt>${esc(t.tel)}</dt><dd>${d.tel ? `<span>${esc(d.tel)}</span> <button type="button" class="copy" data-copy="${esc(d.tel)}">${esc(t.copy)}</button>` : esc(t.unknown)}</dd></div>
@@ -1148,9 +1150,10 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
         ${d.operator ? `<div><dt>${esc(t.operator)}</dt><dd>${esc(d.operator)}</dd></div>` : ""}
       </dl>
       <div class="maplinks"><div class="lbl">${esc(t.openIn)}</div>
+        ${CFG.maplinks === "google" ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.lat != null ? d.lat + "," + d.lng : d.name + " " + d.addr)}" target="_blank" rel="noopener">Google Maps ↗</a>` : `
         <a href="https://map.naver.com/p/search/${encodeURIComponent(d.name + " " + d.sigungu)}" target="_blank" rel="noopener">${esc(t.naver)} ↗</a>
         ${d.lat != null ? `<a href="https://map.kakao.com/link/map/${encodeURIComponent(d.name)},${d.lat},${d.lng}" target="_blank" rel="noopener">${esc(t.kakao)} ↗</a>
-        <a href="https://map.kakao.com/link/roadview/${d.lat},${d.lng}" target="_blank" rel="noopener">${esc(t.roadview)} ↗</a>` : `<a href="https://map.kakao.com/?q=${encodeURIComponent(d.name)}" target="_blank" rel="noopener">${esc(t.kakao)} ↗</a>`}
+        <a href="https://map.kakao.com/link/roadview/${d.lat},${d.lng}" target="_blank" rel="noopener">${esc(t.roadview)} ↗</a>` : `<a href="https://map.kakao.com/?q=${encodeURIComponent(d.name)}" target="_blank" rel="noopener">${esc(t.kakao)} ↗</a>`}`}
       </div>
       ${d.lat != null && M?.kind === "kakao" ? `<div class="lbl rvl">${esc(t.roadviewHere)}</div><div id="rv" class="rv" hidden></div>` : ""}
       ${d.lat == null ? `<p class="note">${esc(t.noMap)}</p>` : ""}
@@ -1172,7 +1175,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = T[l][e.dataset.i18n]);
     document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = T[l][e.dataset.i18nPh]);
     document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
-    $("foot").innerHTML = `${esc(T[l].foot)} <a href="regions/">${esc(T[l].regions)}</a>`;
+    $("foot").innerHTML = `${esc(T[l].foot)} <a href="${CFG.regionsHref || "regions/"}">${esc(T[l].regions)}</a>`;
     if (!DATA.length) return;
     fillSido(); fillSgg(); fillTypes();
     $("count").innerHTML = T[l].count(view.length, DATA.length);
@@ -1210,7 +1213,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
   startMap(() => { drawMarkers(); fitView(); setTimeout(() => M.resize(), 50); });
   $("list").innerHTML = `<p class="empty">${esc(T[lang].loading)}</p>`;
   fetch("data/libraries.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(rows => {
-    DATA = rows.sort((a, b) => a.sido.localeCompare(b.sido, "ko") || a.sigungu.localeCompare(b.sigungu, "ko") || a.name.localeCompare(b.name, "ko"));
+    DATA = CFG.keepOrder ? rows : rows.sort((a, b) => a.sido.localeCompare(b.sido, "ko") || a.sigungu.localeCompare(b.sigungu, "ko") || a.name.localeCompare(b.name, "ko"));
     DATA.forEach((d, i) => { d.id = i; d._s = (d.name + d.name_en + d.addr + d.sido + d.sigungu + d.sigungu_en + d.sido_en).toLowerCase().replace(/\s+/g, ""); });
     // deep links from the region pages: ?sido=서울특별시 or ?q=도서관이름
     try {
