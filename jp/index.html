@@ -20,7 +20,7 @@
   gtag('js', new Date());
   gtag('config', 'G-2M22HSGXNN');
 </script>
-<script>window.LIB_CFG = {"kakao": "", "center": [36.5, 137.5], "zoom": 5, "minZoom": 4, "outline": false, "maplinks": "google", "bounds": [[23, 121], [47, 150]], "keepOrder": true, "tiles": {"url": "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", "maxZoom": 18, "attribution": "<a href=\"https://maps.gsi.go.jp/development/ichiran.html\" target=\"_blank\" rel=\"noopener\">国土地理院</a>"}, "types": ["", "pub", "etc"], "hoursNote": true, "t": {"ko": {"title": "일본 도서관 한눈에", "tagline": "위치 · 연락처 · 홈페이지", "search": "도서관 이름, 주소로 검색 (일본어·영어)", "allSido": "전체 도도부현", "allSgg": "전체 시·구·정·촌", "notOpen": "홈페이지에서 확인", "unknown": "홈페이지에서 확인", "addr": "주소 (일본어)", "hoursLbl": "운영시간 · 휴관일", "hoursNote": "도서관 홈페이지에서 확인해 주세요", "regions": "도도부현별 목록", "verify": "운영시간과 휴관일은 아직 모으는 중이에요. 방문 전에 도서관 홈페이지에서 확인하세요.", "foot": "출처: 일본 국립국회도서관 ISIL 관리대장(공공도서관, 퍼블릭 도메인), 위치: 일본 국토지리원 주소 검색. 지도: 국토지리원 지리원타일.", "types": {"pub": "공공도서관", "small": "작은도서관", "kid": "어린이도서관", "etc": "도도부현립"}}, "en": {"title": "Libraries of Japan", "tagline": "Locations · Contacts · Websites", "search": "Search by library name or address", "allSido": "All prefectures", "allSgg": "All cities", "notOpen": "See website", "unknown": "See website", "addr": "Address (Japanese)", "hoursLbl": "Hours & closed days", "hoursNote": "Please check the library website", "regions": "By prefecture", "verify": "Opening hours are not collected yet. Please check the library website before visiting.", "foot": "Source: National Diet Library ISIL registry (public libraries, public domain); locations: GSI address search. Map: GSI tiles.", "types": {"pub": "Public", "small": "Small library", "kid": "Children's", "etc": "Prefectural"}}}, "regionsHref": "regions/"};</script>
+<script>window.LIB_CFG = {"kakao": "", "center": [36.5, 137.5], "zoom": 5, "minZoom": 4, "outline": false, "maplinks": "google", "bounds": [[23, 121], [47, 150]], "keepOrder": true, "cluster": true, "zoomSnap": 0.25, "home": [[30.9, 129.9], [45.6, 145.9]], "tiles": {"url": "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", "maxZoom": 18, "attribution": "<a href=\"https://maps.gsi.go.jp/development/ichiran.html\" target=\"_blank\" rel=\"noopener\">国土地理院</a>"}, "types": ["", "pub", "etc"], "hoursNote": true, "t": {"ko": {"title": "일본 도서관 한눈에", "tagline": "위치 · 연락처 · 홈페이지", "search": "도서관 이름, 주소로 검색 (일본어·영어)", "allSido": "전체 도도부현", "allSgg": "전체 시·구·정·촌", "notOpen": "홈페이지에서 확인", "unknown": "홈페이지에서 확인", "addr": "주소 (일본어)", "hoursLbl": "운영시간 · 휴관일", "hoursNote": "도서관 홈페이지에서 확인해 주세요", "regions": "도도부현별 목록", "verify": "운영시간과 휴관일은 아직 모으는 중이에요. 방문 전에 도서관 홈페이지에서 확인하세요.", "foot": "출처: 일본 국립국회도서관 ISIL 관리대장(공공도서관, 퍼블릭 도메인), 위치: 일본 국토지리원 주소 검색. 지도: 국토지리원 지리원타일.", "types": {"pub": "공공도서관", "small": "작은도서관", "kid": "어린이도서관", "etc": "도도부현립"}}, "en": {"title": "Libraries of Japan", "tagline": "Locations · Contacts · Websites", "search": "Search by library name or address", "allSido": "All prefectures", "allSgg": "All cities", "notOpen": "See website", "unknown": "See website", "addr": "Address (Japanese)", "hoursLbl": "Hours & closed days", "hoursNote": "Please check the library website", "regions": "By prefecture", "verify": "Opening hours are not collected yet. Please check the library website before visiting.", "foot": "Source: National Diet Library ISIL registry (public libraries, public domain); locations: GSI address search. Map: GSI tiles.", "types": {"pub": "Public", "small": "Small library", "kid": "Children's", "etc": "Prefectural"}}}, "regionsHref": "regions/"};</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
@@ -823,6 +823,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .leaflet-bar a { background: var(--surface); color: var(--fg); border-color: var(--line); }
 .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted); }
 .leaflet-control-attribution a { color: var(--accent); }
+.mc { border-radius: 50%; background: color-mix(in srgb, var(--accent) 88%, transparent); color: #fff; font: 700 12px/1 system-ui, sans-serif; display: flex !important; align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .legend {
   position: absolute; z-index: 500; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font-size: 0.78rem;
@@ -884,7 +885,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 </main>
 <footer class="foot" id="foot"></footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script>
 (function () {
   const T = {
@@ -962,7 +963,9 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
   const popupHtml = d => `<b>${esc(nm(d))}</b>${esc(lang === "en" ? d.type_en : d.type)} · ${esc(place(d))}<br>${CFG.hoursNote && !d.weekday ? esc(T[lang].hoursNote) : `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))}`}<br><button type="button" data-open="${d.id}">${esc(T[lang].details)} →</button>`;
 
   function leafletAdapter() {
-    const map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: CFG.minZoom || 6, maxZoom: 18 }).setView(CENTER, ZOOM);
+    const map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: CFG.minZoom || 6, maxZoom: 18, zoomSnap: CFG.zoomSnap || 1 });
+    if (CFG.home) map.fitBounds(CFG.home); else map.setView(CENTER, ZOOM);
+    let homeDone = false;
     map.setMaxBounds(CFG.bounds || [[30.5, 121], [40.5, 134]]);
     let outline = null;
     (CFG.outline === false ? Promise.reject() : fetch(CFG.outline || "data/korea.json")).then(r => r.json()).then(g => {
@@ -976,7 +979,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     tiles.on("tileerror", () => { if (++tileErr > 3 && !tileOk) map.removeLayer(tiles); });
     tiles.on("tileload", () => { tileOk++; if (outline) map.removeLayer(outline); });
     tiles.addTo(map);
-    const layer = L.layerGroup().addTo(map), byId = new Map();
+    const layer = (CFG.cluster && L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48, disableClusteringAtZoom: 14, chunkedLoading: true, spiderfyOnMaxZoom: false,
+      iconCreateFunction: c => { const n = c.getChildCount(), z = n < 10 ? 30 : n < 100 ? 36 : n < 1000 ? 44 : 56; return L.divIcon({ html: `<span>${n.toLocaleString()}</span>`, className: "mc", iconSize: [z, z] }); } }) : L.layerGroup()).addTo(map), byId = new Map();
     map.on("popupopen", e => {
       const b = e.popup.getElement().querySelector("[data-open]");
       if (b) b.addEventListener("click", () => openDetail(+b.dataset.open, false));
@@ -991,9 +995,9 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
           m.bindPopup(() => popupHtml(d)); m.addTo(layer); byId.set(d.id, m);
         }
       },
-      fit(pts, all) { if (all) map.setView(CENTER, ZOOM); else map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 15 }); },
-      focus(d) { map.setView([d.lat, d.lng], Math.max(map.getZoom(), 15)); const m = byId.get(d.id); if (m) m.openPopup(); },
-      resize() { map.invalidateSize(); },
+      fit(pts, all) { if (all) { if (CFG.home) map.fitBounds(CFG.home); else map.setView(CENTER, ZOOM); } else map.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 15 }); },
+      focus(d) { const m = byId.get(d.id); map.setView([d.lat, d.lng], Math.max(map.getZoom(), 15)); if (m && layer.zoomToShowLayer) { layer.zoomToShowLayer(m, () => m.openPopup()); return; } if (m) m.openPopup(); },
+      resize() { map.invalidateSize(); if (CFG.home && !homeDone) { homeDone = true; map.fitBounds(CFG.home); } },
       restyle() { if (outline) outline.setStyle(() => ({ color: css("--land-line"), fillColor: css("--land") })); }
     };
   }
