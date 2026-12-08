@@ -824,7 +824,10 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .leaflet-bar a { background: var(--surface); color: var(--fg); border-color: var(--line); }
 .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted); }
 .leaflet-control-attribution a { color: var(--accent); }
-.mc { border-radius: 50%; background: color-mix(in srgb, var(--accent) 88%, transparent); color: #fff; font: 700 12px/1 system-ui, sans-serif; display: flex !important; align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.mc { border-radius: 50%; color: #18231e; font: 700 13px/1 system-ui, sans-serif; display: flex !important; align-items: center; justify-content: center; }
+.mc1 { background: radial-gradient(circle, rgba(51,190,255,.95) 0 42%, rgba(51,190,255,.45) 58%, rgba(51,190,255,0) 70%); }
+.mc2 { background: radial-gradient(circle, rgba(166,226,46,.95) 0 42%, rgba(166,226,46,.45) 58%, rgba(166,226,46,0) 70%); }
+.mc3 { background: radial-gradient(circle, rgba(250,226,0,.95) 0 42%, rgba(250,226,0,.45) 58%, rgba(250,226,0,0) 70%); }
 .legend {
   position: absolute; z-index: 500; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font-size: 0.78rem;
@@ -980,8 +983,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     tiles.on("tileerror", () => { if (++tileErr > 3 && !tileOk) map.removeLayer(tiles); });
     tiles.on("tileload", () => { tileOk++; if (outline) map.removeLayer(outline); });
     tiles.addTo(map);
-    const layer = (CFG.cluster && L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 48, disableClusteringAtZoom: 14, chunkedLoading: true, spiderfyOnMaxZoom: false,
-      iconCreateFunction: c => { const n = c.getChildCount(), z = n < 10 ? 30 : n < 100 ? 36 : n < 1000 ? 44 : 56; return L.divIcon({ html: `<span>${n.toLocaleString()}</span>`, className: "mc", iconSize: [z, z] }); } }) : L.layerGroup()).addTo(map), byId = new Map();
+    const layer = (CFG.cluster && L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 64, disableClusteringAtZoom: 14, chunkedLoading: true, spiderfyOnMaxZoom: false,
+      iconCreateFunction: c => { const n = c.getChildCount(), z = n < 10 ? 52 : n < 100 ? 56 : n < 1000 ? 66 : 74; return L.divIcon({ html: `<span>${n.toLocaleString()}</span>`, className: `mc mc${n < 10 ? 1 : n < 100 ? 2 : 3}`, iconSize: [z, z] }); } }) : L.layerGroup()).addTo(map), byId = new Map();
     map.on("popupopen", e => {
       const b = e.popup.getElement().querySelector("[data-open]");
       if (b) b.addEventListener("click", () => openDetail(+b.dataset.open, false));
@@ -992,7 +995,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
         layer.clearLayers(); byId.clear();
         for (const d of rows) {
           if (d.lat == null) continue;
-          const m = L.circleMarker([d.lat, d.lng], { radius: 5, weight: 1.2, color: css("--surface"), fillColor: css(TYPE_VAR[TYPE_KEY(d.type)]), fillOpacity: 0.9 });
+          const m = L.circleMarker([d.lat, d.lng], { radius: CFG.cluster ? 6 : 5, stroke: !CFG.cluster, weight: 1.2, color: css("--surface"), fillColor: css(TYPE_VAR[TYPE_KEY(d.type)]), fillOpacity: 0.9 });
           m.bindPopup(() => popupHtml(d)); m.addTo(layer); byId.set(d.id, m);
         }
       },
