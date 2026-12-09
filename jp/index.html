@@ -901,7 +901,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       addr: "주소", tel: "전화", web: "홈페이지", operator: "운영기관", copy: "복사", copied: "복사됨",
       details: "자세히 보기", roadviewHere: "로드뷰", noRoadview: "이 도서관 주변에는 로드뷰 사진이 없어요.", openIn: "다른 지도에서 보기", naver: "네이버 지도", kakao: "카카오맵", roadview: "카카오 로드뷰", noMap: "지도 위치 정보가 없어 지도에는 표시되지 않아요.",
       asof: d => `데이터 기준일 ${d}`, verify: "운영시간과 휴관일은 바뀔 수 있으니 방문 전에 도서관에 확인하세요.",
-      regions: "시·도별 도서관 목록 보기", foot: "출처: 공공데이터포털 전국도서관표준데이터(문화체육관광부). 지자체가 등록한 도서관만 포함되어 일부 작은도서관이 빠져 있을 수 있어요.",
+      regions: "시·도별 도서관 목록 보기", foot: "출처: 공공데이터포털 전국도서관표준데이터(문화체육관광부). 지자체가 등록한 도서관만 포함되어 일부 작은도서관이 빠져 있을 수 있어요. 서울시교육청 도서관 위치: © OpenStreetMap 기여자.",
       loading: "도서관 정보를 불러오는 중…", loadErr: "도서관 정보를 불러오지 못했어요. 새로고침해 주세요.",
       types: { pub: "공공도서관", small: "작은도서관", kid: "어린이도서관", etc: "기타" }
     },
@@ -914,7 +914,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       addr: "Address (Korean)", tel: "Phone", web: "Website", operator: "Operated by", copy: "Copy", copied: "Copied",
       details: "View details", roadviewHere: "Road view", noRoadview: "No road view photos are available near this library.", openIn: "Open in another map", naver: "Naver Map", kakao: "Kakao Map", roadview: "Kakao Road View", noMap: "This library has no map location, so it is not shown on the map.",
       asof: d => `Data as of ${d}`, verify: "Hours and closed days can change. Please check with the library before visiting.",
-      regions: "Browse libraries by region", foot: "Source: National Library Standard Data, Public Data Portal (Ministry of Culture, Sports and Tourism). Only libraries registered by local governments are included, so some small libraries may be missing. English names are romanized automatically.",
+      regions: "Browse libraries by region", foot: "Source: National Library Standard Data, Public Data Portal (Ministry of Culture, Sports and Tourism). Only libraries registered by local governments are included, so some small libraries may be missing. Locations of Seoul Office of Education libraries: © OpenStreetMap contributors. English names are romanized automatically.",
       loading: "Loading libraries…", loadErr: "Could not load library data. Please refresh the page.",
       types: { pub: "Public", small: "Small library", kid: "Children's", etc: "Other" }
     }
@@ -1187,7 +1187,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = T[l][e.dataset.i18n]);
     document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = T[l][e.dataset.i18nPh]);
     document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
-    $("foot").innerHTML = `${esc(T[l].foot)} <a href="${CFG.regionsHref || "regions/"}">${esc(T[l].regions)}</a>`;
+    $("foot").innerHTML = `${esc(T[l].foot)} <a href="${CFG.regionsHref || "regions/"}">${esc(T[l].regions)}</a> · <a href="/privacy.html">${l === "en" ? "Privacy" : "개인정보처리방침"}</a>`;
     if (M && M.relang) M.relang();
     if (!DATA.length) return;
     fillSido(); fillSgg(); fillTypes();
