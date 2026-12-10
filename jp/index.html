@@ -810,6 +810,11 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .kpop b { display: block; font-size: 0.95rem; }
 .kpop [data-open] { margin-top: 6px; border: 0; background: none; color: var(--accent); padding: 0; cursor: pointer; font-weight: 600; }
 .kpop .kx { position: absolute; right: 6px; top: 4px; border: 0; background: none; font-size: 1.1rem; cursor: pointer; color: var(--muted); }
+.now { margin: -4px 0 12px; } .now p { margin: 0 0 4px; } .now .nx { font-size: 0.88rem; } .now .nx span { color: var(--muted); margin-right: 4px; }
+.st { font-weight: 600; } .st-on { color: var(--accent); } .st-soon { color: var(--brass); } .st-off { color: var(--coral); }
+.hrs .st { font-size: 0.8rem; margin-right: 2px; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.act { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.88rem; font-weight: 600; text-decoration: none; cursor: pointer; }
 .copy { margin-left: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; font-size: 0.75rem; padding: 1px 7px; cursor: pointer; }
 .note { font-size: 0.78rem; color: var(--muted); margin-top: 18px; }
 
@@ -899,6 +904,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       more: "더 보기", empty: "조건에 맞는 도서관이 없어요. 검색어나 지역을 바꿔보세요.",
       back: "목록으로", weekday: "평일", sat: "토요일", holiday: "일요일·공휴일", closedDay: "휴관일", notOpen: "운영 안 함", unknown: "정보 없음",
       addr: "주소", tel: "전화", web: "홈페이지", operator: "운영기관", copy: "복사", copied: "복사됨",
+      stOpen: e => `운영 중 · ${e}에 운영 종료`, stBefore: a => `운영 전 · ${a}에 운영 시작`, stAfter: "오늘 운영 종료", stClosed: "오늘 휴관", stNoHours: "오늘 운영 안 함", stCheck: "휴관일 확인 필요",
+      nextOff: "다음 휴무일", regular: "정기 휴관", wd: ["월", "화", "수", "목", "금", "토", "일"], route: "길찾기", share: "공유", call: "전화", linkCopied: "링크를 복사했어요",
       details: "자세히 보기", roadviewHere: "로드뷰", noRoadview: "이 도서관 주변에는 로드뷰 사진이 없어요.", openIn: "다른 지도에서 보기", naver: "네이버 지도", kakao: "카카오맵", roadview: "카카오 로드뷰", noMap: "지도 위치 정보가 없어 지도에는 표시되지 않아요.",
       asof: d => `데이터 기준일 ${d}`, verify: "운영시간과 휴관일은 바뀔 수 있으니 방문 전에 도서관에 확인하세요.",
       regions: "시·도별 도서관 목록 보기", foot: "출처: 공공데이터포털 전국도서관표준데이터(문화체육관광부). 지자체가 등록한 도서관만 포함되어 일부 작은도서관이 빠져 있을 수 있어요. 서울시교육청 도서관 위치: © OpenStreetMap 기여자.",
@@ -912,6 +919,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       more: "Show more", empty: "No libraries match. Try a different search or region.",
       back: "Back to list", weekday: "Weekdays", sat: "Saturday", holiday: "Sun & holidays", closedDay: "Closed", notOpen: "Closed", unknown: "No data",
       addr: "Address (Korean)", tel: "Phone", web: "Website", operator: "Operated by", copy: "Copy", copied: "Copied",
+      stOpen: e => `Open now · closes at ${e}`, stBefore: a => `Not open yet · opens at ${a}`, stAfter: "Closed for today", stClosed: "Closed today", stNoHours: "Not open today", stCheck: "check closed days",
+      nextOff: "Next closed day", regular: "Regular closing day", wd: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], route: "Directions", share: "Share", call: "Call", linkCopied: "Link copied",
       details: "View details", roadviewHere: "Road view", noRoadview: "No road view photos are available near this library.", openIn: "Open in another map", naver: "Naver Map", kakao: "Kakao Map", roadview: "Kakao Road View", noMap: "This library has no map location, so it is not shown on the map.",
       asof: d => `Data as of ${d}`, verify: "Hours and closed days can change. Please check with the library before visiting.",
       regions: "Browse libraries by region", foot: "Source: National Library Standard Data, Public Data Portal (Ministry of Culture, Sports and Tourism). Only libraries registered by local governments are included, so some small libraries may be missing. Locations of Seoul Office of Education libraries: © OpenStreetMap contributors. English names are romanized automatically.",
@@ -920,6 +929,40 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
     }
   };
   const CFG = window.LIB_CFG || {};
+  /* ---------- open now / next closed day (Korea: rules from the 휴관일 text + public holidays) ---------- */
+  const RULES = CFG.rules, HOL = CFG.hol || {}, LUN = new Set(CFG.lunar || []);
+  const p2 = n => (n < 10 ? "0" : "") + n;
+  const dkey = dt => `${dt.getUTCFullYear()}-${p2(dt.getUTCMonth() + 1)}-${p2(dt.getUTCDate())}`;
+  const nowLocal = () => new Date(Date.now() + (CFG.tz || 9) * 3600e3);
+  const toMin = h => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ""); return m ? +m[1] * 60 + +m[2] : null; };
+  function closedOn(r, dt) { /* 1 closed, 0 open, 2 unknown */
+    if (r.x) return 1; if (r.o) return 0;
+    const k = dkey(dt), y = dt.getUTCFullYear(), m = dt.getUTCMonth(), d = dt.getUTCDate(), wd = (dt.getUTCDay() + 6) % 7,
+      dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), nth = Math.ceil(d / 7);
+    if (r.w && r.w.includes(wd)) return 1;
+    if (r.n) for (const q of r.n) if (q[1] === wd && (q[0] === nth || (q[0] === 5 && d + 7 > dim))) return 1;
+    if (r.ph && HOL[k]) return 1; if (r.lunar && LUN.has(k)) return 1; if (r.d && r.d.includes(k.slice(5))) return 1;
+    if (!r.w && !r.n && !r.ph && !r.lunar && !r.d) return 2; return 0;
+  }
+  function today(d) {
+    if (!RULES || d.ri == null || !RULES[d.ri]) return null;
+    const r = RULES[d.ri], now = nowLocal(), k = dkey(now), wd = (now.getUTCDay() + 6) % 7, t = T[lang], L = lang === "en" ? 1 : 0;
+    const st = closedOn(r, now), h = (wd === 6 || HOL[k]) ? d.holiday : wd === 5 ? d.sat : d.weekday;
+    let s;
+    if (st === 1) s = { c: "off", t: t.stClosed + (HOL[k] ? ` (${HOL[k][L]})` : "") };
+    else if (!h) s = { c: "off", t: t.stNoHours };
+    else {
+      const m = now.getUTCHours() * 60 + now.getUTCMinutes(), a = toMin(h[0]), b = toMin(h[1]);
+      if (a == null || b == null || b <= a) s = { c: "on", t: `${h[0]}–${h[1]}` };
+      else if (m < a) s = { c: "soon", t: t.stBefore(h[0]) };
+      else if (m < b) s = { c: "on", t: t.stOpen(h[1]) };
+      else s = { c: "off", t: t.stAfter };
+    }
+    let nx = null;
+    if (st !== 2) for (let i = 1; i <= 62; i++) { const dt = new Date(now.getTime() + i * 864e5); if (closedOn(r, dt) === 1) { const kk = dkey(dt); nx = `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}(${t.wd[(dt.getUTCDay() + 6) % 7]}) ${HOL[kk] ? HOL[kk][L] : t.regular}`; break; } }
+    return { s, nx, unknown: st === 2 };
+  }
+  const stBadge = d => { const x = today(d); return x ? `<span class="st st-${x.s.c}">${esc(x.s.t)}</span> ` : ""; };
   for (const l of ["ko", "en"]) Object.assign(T[l], (CFG.t || {})[l] || {});
   const TYPE_KEY = t => t === "공공도서관" ? "pub" : t === "작은도서관" ? "small" : t === "어린이도서관" ? "kid" : "etc";
   const TYPE_VAR = { pub: "--accent", small: "--brass", kid: "--coral", etc: "--slate" };
@@ -964,7 +1007,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
   const KAKAO_KEY = CFG.kakao !== undefined ? CFG.kakao : "f2be18484ead1bf7ac871bdd6ef1f921";
   const CENTER = CFG.center || [36.2, 127.8], ZOOM = CFG.zoom || 7;
   let M = null;                    // active map adapter: { kind, draw, fit, focus, resize, restyle }
-  const popupHtml = d => `<b>${esc(nm(d))}</b>${esc(lang === "en" ? d.type_en : d.type)} · ${esc(place(d))}<br>${CFG.hoursNote && !d.weekday ? esc(hnote(d)) : `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))}`}<br><button type="button" data-open="${d.id}">${esc(T[lang].details)} →</button>`;
+  const popupHtml = d => `<b>${esc(nm(d))}</b>${esc(lang === "en" ? d.type_en : d.type)} · ${esc(place(d))}<br>${CFG.hoursNote && !d.weekday ? esc(hnote(d)) : (stBadge(d) || `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))}`)}<br><button type="button" data-open="${d.id}">${esc(T[lang].details)} →</button>`;
 
   function leafletAdapter() {
     const map = L.map("map", { preferCanvas: true, zoomControl: true, minZoom: CFG.minZoom || 6, maxZoom: 18, zoomSnap: CFG.zoomSnap || 1 });
@@ -1136,7 +1179,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       return `<button type="button" class="item" data-id="${d.id}" aria-current="${current === d.id}">
         <span class="nm">${esc(nm(d))}<span class="badge t-${k}">${esc(T[lang].types[k] === T[lang].types.etc ? (lang === "en" ? d.type_en : d.type) : T[lang].types[k])}</span></span>
         <span class="meta" style="display:block">${esc(place(d))}</span>
-        <span class="hrs" style="display:block">${CFG.hoursNote && !d.weekday && !d.closed ? esc(hnote(d)) : `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))} · ${esc(T[lang].closedDay)} ${esc(closedText(d.closed))}`}</span>
+        <span class="hrs" style="display:block">${stBadge(d)}${CFG.hoursNote && !d.weekday && !d.closed ? esc(hnote(d)) : `${esc(T[lang].weekday)} ${esc(hrs(d.weekday))} · ${esc(T[lang].closedDay)} ${esc(closedText(d.closed))}`}</span>
       </button>`;
     }).join("") + (shown < view.length ? `<button type="button" class="more" id="more">${esc(T[lang].more)} (${(view.length - shown).toLocaleString()})</button>` : "");
   }
@@ -1150,6 +1193,8 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       <button type="button" class="back" id="back">← ${esc(t.back)}</button>
       <h2>${esc(nm(d))}</h2>
       <p class="sub"><span class="badge t-${k}">${esc(lang === "en" ? d.type_en : d.type)}</span> ${esc(place(d))}${lang === "en" && d.name !== d.name_en ? ` · ${esc(d.name)}` : ""}</p>
+      ${(x => x ? `<div class="now"><p class="st st-${x.s.c}">${esc(x.s.t)}</p>${x.nx ? `<p class="nx"><span>${esc(t.nextOff)}</span> ${esc(x.nx)}</p>` : x.unknown ? `<p class="nx"><span>${esc(t.nextOff)}</span> ${esc(t.stCheck)}</p>` : ""}</div>` : "")(today(d))}
+      <div class="acts">${d.lat != null ? `<a class="act" target="_blank" rel="noopener" href="${CFG.maplinks === "google" ? `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}` : `https://map.kakao.com/link/to/${encodeURIComponent(d.name)},${d.lat},${d.lng}`}">↗ ${esc(t.route)}</a>` : ""}<button type="button" class="act" data-share="${d.id}">⇪ ${esc(t.share)}</button>${d.tel ? `<a class="act" href="tel:${esc(d.tel.replace(/[^0-9+]/g, ""))}">☏ ${esc(t.call)}</a>` : ""}</div>
       ${CFG.hoursNote && !d.weekday && !d.closed ? `<div class="closed"><div class="lbl">${esc(t.hoursLbl)}</div>${d.wk && t.wk ? esc(hnote(d)) + "<br>" : ""}${esc(t.hoursNote)}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">${esc(t.web)}</a>` : ""}</div>` : `<table class="hours"><tbody>
         <tr><th>${esc(t.weekday)}</th><td>${esc(hrs(d.weekday))}</td></tr>
         <tr><th>${esc(t.sat)}</th><td>${esc(hrs(d.sat))}</td></tr>
@@ -1209,6 +1254,13 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
   });
   $("detail").addEventListener("click", e => {
     if (e.target.id === "back") { closeDetail(); return; }
+    const sh = e.target.closest("[data-share]");
+    if (sh) {
+      const d = DATA[+sh.dataset.share], url = `${location.origin}${location.pathname}?q=${encodeURIComponent(d.name)}`;
+      if (navigator.share) navigator.share({ title: nm(d), url }).catch(() => {});
+      else { try { navigator.clipboard.writeText(url).then(() => { sh.textContent = T[lang].linkCopied; setTimeout(() => sh.textContent = "⇪ " + T[lang].share, 1500); }); } catch (err) {} }
+      return;
+    }
     const c = e.target.closest("[data-copy]");
     if (c) {
       const done = () => { c.textContent = T[lang].copied; setTimeout(() => c.textContent = T[lang].copy, 1500); };
