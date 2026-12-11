@@ -815,6 +815,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .hrs .st { font-size: 0.8rem; margin-right: 2px; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
 .act { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.88rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.hl { background: var(--accent-soft); border-radius: var(--r); padding: 10px 12px; margin: 0 0 16px; } .hl ul { margin: 4px 0; padding-left: 18px; font-size: 0.9rem; } .hl li { margin: 0 0 4px; } .hl .lbl { font-size: 0.75rem; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; } .hls { font-size: 0.75rem; color: var(--muted); margin: 4px 0 0; }
 .copy { margin-left: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; font-size: 0.75rem; padding: 1px 7px; cursor: pointer; }
 .note { font-size: 0.78rem; color: var(--muted); margin-top: 18px; }
 
@@ -1195,6 +1196,7 @@ dd { margin: 2px 0 0; overflow-wrap: anywhere; }
       <p class="sub"><span class="badge t-${k}">${esc(lang === "en" ? d.type_en : d.type)}</span> ${esc(place(d))}${lang === "en" && d.name !== d.name_en ? ` · ${esc(d.name)}` : ""}</p>
       ${(x => x ? `<div class="now"><p class="st st-${x.s.c}">${esc(x.s.t)}</p>${x.nx ? `<p class="nx"><span>${esc(t.nextOff)}</span> ${esc(x.nx)}</p>` : x.unknown ? `<p class="nx"><span>${esc(t.nextOff)}</span> ${esc(t.stCheck)}</p>` : ""}</div>` : "")(today(d))}
       <div class="acts">${d.lat != null ? `<a class="act" target="_blank" rel="noopener" href="${CFG.maplinks === "google" ? `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}` : `https://map.kakao.com/link/to/${encodeURIComponent(d.name)},${d.lat},${d.lng}`}">↗ ${esc(t.route)}</a>` : ""}<button type="button" class="act" data-share="${d.id}">⇪ ${esc(t.share)}</button>${d.tel ? `<a class="act" href="tel:${esc(d.tel.replace(/[^0-9+]/g, ""))}">☏ ${esc(t.call)}</a>` : ""}</div>
+      ${d.hl ? `<div class="hl"><div class="lbl">${lang === "en" ? "What makes it special" : "특별한 점 · 추천 포인트"}</div><ul>${d.hl[lang === "en" ? "en" : "ko"].map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="hls">${lang === "en" ? "Summarized from" : "출처"}: ${d.hl.src.map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(" · ")}</p></div>` : ""}
       ${CFG.hoursNote && !d.weekday && !d.closed ? `<div class="closed"><div class="lbl">${esc(t.hoursLbl)}</div>${d.wk && t.wk ? esc(hnote(d)) + "<br>" : ""}${esc(t.hoursNote)}${web ? ` · <a href="${esc(web)}" target="_blank" rel="noopener">${esc(t.web)}</a>` : ""}</div>` : `<table class="hours"><tbody>
         <tr><th>${esc(t.weekday)}</th><td>${esc(hrs(d.weekday))}</td></tr>
         <tr><th>${esc(t.sat)}</th><td>${esc(hrs(d.sat))}</td></tr>
